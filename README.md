@@ -1,167 +1,159 @@
-# SmartIQ: Dual IQ & EQ Psychometric Platform
-
-SmartIQ is an enterprise-ready, lightweight, cross-platform web application built to measure Cognitive Intelligence (IQ) and Emotional Intelligence (EQ) independently. The system computes raw scores locally, renders real-time performance analytics, and leverages free LLM API instances (**Google Gemini / Groq**) to generate hyper-personalized psychological archetypes and custom daily mental improvement habits.
-
+Enigma: The Cognitive Test (SmartIQ)
+Enigma is a full-stack web application that evaluates users across four dimensions of intelligence—IQ (Cognitive), EQ (Emotional), SQ (Spiritual/Stoic), and AQ (Adaptability)—on a simple 0–100% scale, generates AI-powered feedback with Groq (and deterministic fallback), and includes an interactive Cognitive Gym for daily mental training.
+> **Disclaimer:** Enigma is an educational self-awareness, reflection, and mental-training tool. It is **not** a clinical, medical, or psychiatric diagnosis.
 ---
-
-## 🚀 Core Value & Features
-
-- **Universal Cross-Device Access:** Optimized with mobile-first fluid design layouts (Tailwind CSS breakpoints) running smoothly on iOS, Android, macOS, and Windows across Chrome, Safari, Edge, Brave, and Firefox.
-- **Dynamic Anti-Boredom Question Banks:** SmartIQ extracts questions randomly from a comprehensive local pool (e.g., 5 out of 15 questions per category), ensuring over 27,000 unique quiz variations to completely prevent practice/memorization effects on test retakes.
-- **Cheating Deterrent Systems:** Features focused browser tab tracking and individual client-side question countdown timers to eliminate quick web searches for answers.
-- **Frictionless Anonymous Profiles:** Users can instantly take tests anonymously using unique browser-level `localStorage` session UUIDs, with an optional account registration portal (Supabase/Firebase OAuth) to track long-term history.
-- **Visual Performance Mapping:** Renders immediate visual breakdowns (Radar/Bar charts) of cognitive dimensions (Logic, Math, Spatial) and emotional competencies (Self-Awareness, Self-Regulation, Empathy).
-- **Interactive AI Coaching Module:** Once both assessments are completed, a secure backend call passes the metrics to a free-tier LLM API to assemble a personalized Mind Profile Archetype and offer interactive "Explain My Mistake" context for incorrect answers.
-- **Granular Admin Control Console:** A password-protected panel equipped with complete CRUD forms to modify the question pool live from the web, view user traffic streams, track performance bell curves, and tune the AI system prompt on the fly.
-
+Core Features
+4D Intelligence Assessment (40 Questions): Samples 10 random questions per category (IQ, EQ, SQ, AQ) from an 80-question bank (adapted from IPIP / Big Five personality frameworks with reverse-scored items, and Cattell-Horn-Carroll (CHC) cognitive reasoning models).
+Individual Domain Quizzes: Dedicated 10-question quizzes for IQ, EQ, SQ, and AQ.
+Anti-Cheat & Secure Scoring:
+`GET /api/assessment/start` strips `correct_answer` and `is_reverse` on the backend and shuffles IQ options.
+45-second countdown timer per question (auto-submits `null` on timeout).
+Tab-switch detection warning (`AntiCheatAlert`) and server-side logging.
+Unified 0–100% Scale & Tiers:
+`0–39%`: Developing | `40–64%`: Balanced | `65–84%`: Proficient | `85–100%`: Exceptional
+Reverse scoring for negatively keyed Likert statements (`points = 6 - answer`).
+Balance classification (`Well-Rounded Generalist` if spread ≤ 20%, else `Spiky Specialist`).
+Dual-Layer AI Insights (Groq + Deterministic Fallback):
+Generates an archetype title, overall summary, per-category insights, and 3 daily habits via Groq API (`response_format={"type": "json_object"}`, 6s timeout).
+Automatically falls back to deterministic Python templates if Groq is rate-limited, offline, or times out.
+Enigma AI Coach Chatbot: Floating chat assistant (`POST /api/chat`) giving concise, score-aware tips with local fallback.
+Interactive Cognitive Gym: Speed Logic Duel, Neural Focus Pomodoro timer, 4-4-4-4 Box Breathing, and Stroop Color Clash.
+Role-Protected Admin Console: Supabase Auth + JWT verification + RBAC (`role = 'admin'`) for live platform metrics and full Question Bank CRUD.
 ---
-
-## 🛠️ Architecture & Free-Tier Tech Stack
-
-The architecture splits responsibilities cleanly between client-side rendering and secure server-side AI execution with **\$0 operational costs**:
-
-- **Frontend (Hosted on Vercel):** React.js (via Vite) + Tailwind CSS + Chart.js / Recharts.
-- **Backend (Hosted on Render):** Python 3.11 + FastAPI + Uvicorn ASGI server running inside an isolated virtual environment (`venv`).
-- **Database & Auth Layer:** Supabase or Firebase (Free Tier SDK).
-- **AI Inference Engine:** Google AI Studio (`gemini-2.5-flash`) or Groq Cloud (`llama3-8b`).
-
+Tech Stack
+Frontend (Vercel): React 18, Vite 5, Tailwind CSS 3, Recharts, Lucide React, Canvas Confetti, `@supabase/supabase-js`
+Backend (Render): Python 3.11, FastAPI, Uvicorn, Pydantic, SQLAlchemy, `psycopg2-binary`, `python-jose`, `supabase`, `groq`, `python-dotenv`
+Database & Auth: Supabase (PostgreSQL + Auth + RLS) with automatic local SQLite (`smartiq.db`) fallback
+AI Engine: Groq Cloud API with multi-model fallback rotation and deterministic Python engine
+---
+Architecture
 ```text
-                  ┌─────────────────────────────────────────┐
-                  │          ANY BROWSER & DEVICE           │
-                  │   [Mobile Phone 📱 | Tablet 📟 | PC 💻]  │
-                  └────────────────────┬────────────────────┘
-                                       │
-                                       ▼
-┌────────────────────────────────────────────────────────────────────────────┐
-│                    FRONTEND ENGINE: Vercel (Free Tier)                     │
-│  • Framework: React.js (via Vite setup)                                   │
-│  • Local Logic: Array-shuffling question selectors, countdown quiz timers  │
-│  • Data Charts: Chart.js / Recharts (Lightweight SVG canvas renderings)   │
-└───────────────────────────────────────┬────────────────────────────────────┘
-                                        │ Secure JSON Payload (Scores Only)
-                                        ▼
-┌────────────────────────────────────────────────────────────────────────────┐
-│                    BACKEND ENGINE: Render (Free Tier)                      │
-│  • Language & Framework: Python 3.11 + FastAPI (Inside 'venv')             │
-│  • Server Security: Explicit CORS middleware restricting access to Vercel  │
-│  • Gateway Duty: Houses the hidden free AI API Secret Keys and Core Prompts│
-└───────────────────────────────────────┬────────────────────────────────────┘
-                                        │ Authenticated API Routing Request
-                                        ▼
-┌────────────────────────────────────────────────────────────────────────────┐
-│               AI INFERENCE ENGINE: Google AI Studio / Groq                 │
-│  • Core LLMs: gemini-2.5-flash or llama3-8b (Free Tier Endpoint Keys)     │
-│  • Role: Parses JSON score inputs and answers with structured JSON text    │
-└────────────────────────────────────────────────────────────────────────────┘
+  [ React + Vite + Tailwind (Vercel) ]
+    ├── Supabase Auth (Login / Signup / JWT)
+    └── api.js (fetch + timeouts + offline fallback)
+              │
+              │ HTTP / JSON (CORS + Bearer Token)
+              ▼
+  [ Python FastAPI Server (Render) ]
+    ├── auth.py      → Verifies JWT & Admin RBAC
+    ├── main.py      → Scoring math, REST APIs, Groq AI
+    └── database.py  → SQLAlchemy pool / SQLite fallback
+              │
+      ┌───────┴────────┐
+      ▼                ▼
+[ PostgreSQL ]     [ Groq Cloud LLM ]
+ (Supabase)         (6s timeout, JSON mode)
+   ↓ fallback         ↓ fallback
+[ SQLite ]         [ Deterministic Python ]
+ (smartiq.db)       (Always returns valid JSON)
 ```
-
 ---
-
-## 📂 Project Repository Structure
-
+Project Structure
 ```text
-SmartIQ/                  # Root Project Directory
-│
-├── .gitignore            # Tells Git to exclude node_modules, keys, and python venv
-├── README.md             # Complete project overview documentation
-│
-├── frontend/             # React Application Workspace (Deploys to Vercel)
-│   ├── src/
-│   │   ├── components/   # Shared UI elements (Navbar.jsx, Timer.jsx, PerformanceChart.jsx)
-│   │   ├── pages/        # Route pages (Home.jsx, IQQuiz.jsx, EQQuiz.jsx, Results.jsx, Admin.jsx)
-│   │   ├── App.jsx       # Component router management
-│   │   └── main.jsx      # Vite application mount point
-│   ├── package.json      # Frontend package dependencies
-│   └── vite.config.js    # Vite bundling settings
-│
-└── backend/              # Python Application Workspace (Deploys to Render)
-    ├── venv/             # Isolated Python virtual environment containing dependencies
-    ├── main.py           # FastAPI entry point, CORS configuration, & AI prompt logic
-    ├── requirements.txt  # Python packages (fastapi, uvicorn, google-genai, groq)
-    └── runtime.txt       # Pinpoints server build environment (python-3.11.0)
+Enigma/
+├── README.md
+├── scripts/
+│   └── sync_question_banks.js
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── vercel.json
+│   └── src/
+│       ├── main.jsx
+│       ├── App.jsx
+│       ├── api.js
+│       ├── supabaseClient.js
+│       ├── index.css
+│       ├── context/AuthContext.jsx
+│       ├── data/
+│       │   ├── assessmentBank.json
+│       │   └── fallbackQuestions.js
+│       ├── components/
+│       │   ├── AntiCheatAlert.jsx
+│       │   ├── AuthModal.jsx
+│       │   ├── IntelligenceChatbot.jsx
+│       │   ├── Navbar.jsx
+│       │   ├── PerformanceChart.jsx
+│       │   ├── ScoreSpectrumRuler.jsx
+│       │   └── Timer.jsx
+│       └── pages/
+│           ├── PublicLanding.jsx
+│           ├── Home.jsx
+│           ├── AssessmentRunner.jsx
+│           ├── IQQuiz.jsx
+│           ├── EQQuiz.jsx
+│           ├── SQQuiz.jsx
+│           ├── AQQuiz.jsx
+│           ├── Results.jsx
+│           ├── CognitiveGym.jsx
+│           └── Admin.jsx
+└── backend/
+    ├── main.py
+    ├── database.py
+    ├── auth.py
+    ├── questions_seed.py
+    ├── assessment_bank.json
+    ├── seed_assessment.py
+    ├── supabase_assessment_migration.sql
+    ├── supabase_sync_questions.sql
+    ├── smartiq.db
+    ├── requirements.txt
+    ├── runtime.txt
+    └── .env.example
 ```
-
 ---
-
-## ⚙️ Local Development Installation
-
-### 1. Prerequisites
-
-Ensure you have the following installed on your machine:
-
-- [Node.js](https://nodejs.org) (v18 or higher)
-- [Python](https://python.org) (v3.11.x)
-- [VS Code](https://visualstudio.com)
-
-### 2. Setting Up the Python Backend inside `venv`
-
-Open a terminal workspace window inside VS Code and execute the following commands to isolate and install your environment dependencies:
-
-```bash
+Main API Endpoints
+Method	Endpoint	Auth	Description
+`GET` / `HEAD`	`/`	Public	Health check (DB mode & Groq status)
+`GET`	`/api/auth/me`	User	Current user profile & RBAC role
+`GET`	`/api/questions`	Public	Random questions for `IQ`, `EQ`, `SQ`, or `AQ`
+`POST`	`/api/analyze`	Public	Individual/combined quiz analysis & DB save
+`GET`	`/api/assessment/start`	Public	40 random questions (answers stripped, IQ shuffled)
+`POST`	`/api/assessment/submit`	Public	Server-side scoring + Groq/fallback report + DB save
+`POST`	`/api/chat`	Public	Enigma AI Coach chatbot
+`GET`	`/api/admin/questions`	Admin	Fetch full master question bank
+`POST`	`/api/admin/questions`	Admin	Add a new question
+`PUT`	`/api/admin/questions/{id}`	Admin	Update an existing question
+`DELETE`	`/api/admin/questions/{id}`	Admin	Delete a question
+`GET`	`/api/admin/stats`	Admin	Aggregated platform metrics
+`POST`	`/api/admin/questions/reset-seed`	Admin	Reset question pool to the 80 approved items
+Interactive Swagger API docs are available at `http://127.0.0.1:8000/docs`.
+---
+Local Development Setup
+Prerequisites
+Node.js 18+ and npm
+Python 3.10+ (tested with 3.11)
+VS Code (recommended)
+1. Run Backend (FastAPI)
+```powershell
 cd backend
-# Create the isolated virtual environment
 python -m venv venv
-
-# Activate the virtual environment
-# On Windows (Command Prompt):
-venv\Scripts\activate
-# On Windows (PowerShell):
 .\venv\Scripts\Activate.ps1
-# On macOS/Linux:
-source venv/bin/activate
-
-# Install the server dependencies inside the active venv
-pip install --upgrade pip
 pip install -r requirements.txt
+copy .env.example .env   # Fill in DATABASE_URL, GROQ_API_KEY, Supabase keys
+uvicorn main:app --reload --port 8000
 ```
-
-Create a temporary local environment file named `.env` inside the `backend/` folder to hold your local secrets:
-
-```text
-GEMINI_API_KEY=your_free_google_ai_studio_key_here
-# OR GROQ_API_KEY=your_free_groq_api_key_here
-PORT=8000
-```
-
-Run the local development server from within your active virtual environment:
-
-```bash
-python main.py
-```
-
-The backend server will spin up locally at `http://localhost:8000`.
-
-### 3. Setting Up the React Frontend
-
-Open a separate, clean terminal window in VS Code and execute:
-
-```bash
+(If `DATABASE_URL` is empty, the backend automatically uses local `smartiq.db` SQLite.)
+2. Run Frontend (React + Vite)
+In a second terminal:
+```powershell
 cd frontend
-# Install package dependencies
 npm install
-
-# Run the frontend dev environment
 npm run dev
 ```
-
-The SmartIQ React UI will spin up locally at `http://localhost:5173`.
-
+Open `http://localhost:5173` in your browser.
+For local backend testing, set `VITE_API_BASE_URL=http://127.0.0.1:8000` in `frontend/.env` alongside `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 ---
-
-## 🚀 Live Cloud Deployment Workflow
-
-### Backend (Render Deployment)
-
-1. Commit all project configurations and push your repository to your **GitHub** profile.
-2. Log into the [Render Console](https://render.com) and create a new **Web Service**.
-3. Link your GitHub repository and point the **Root Directory** field specifically to `backend`.
-4. Set the **Build Command** to tell Render to spin up your dependencies inside its container environment: `python -m venv venv && source venv/bin/activate && pip install -r requirements.txt`
-5. Set the **Start Command** to activate your environment and ignite the server: `source venv/bin/activate && python main.py`
-6. Open the **Environment Variables** panel in Render and securely inject your `GEMINI_API_KEY` or `GROQ_API_KEY`. Save and deploy.
-
-### Frontend (Vercel Deployment)
-
-1. Log into the [Vercel Dashboard](https://vercel.com) and click **Add New Project**.
-2. Select your `SmartIQ` GitHub repository.
-3. In the framework configurations, set the **Root Directory** specifically to `frontend`.
-4. Leave the default build configurations intact and hit **Deploy**. Vercel will instantly generate a live production URL making SmartIQ accessible to any web browser globally!
+Deployment
+Backend (Render): Root directory `backend`, Python `3.11.0` (`runtime.txt`), install `requirements.txt`, start with `uvicorn main:app --host 0.0.0.0 --port $PORT`. Add backend environment variables in Render dashboard.
+Frontend (Vercel): Root directory `frontend`, framework Vite, SPA rewrites handled by `vercel.json`. Add `VITE_*` environment variables in Vercel dashboard.
+Database & Auth (Supabase): Run `backend/supabase_assessment_migration.sql` in the Supabase SQL Editor to create tables and seed the 80 questions.
+---
+Author
+Sumit Chauhan (USN: `U18GH24S0048`)
+BCA 5th Semester, Department of Computer Science
+Seshadripuram College, Bengaluru-20 (Dr. Manmohan Singh Bengaluru City University)
+Guide: Mrs. Sujatha P V, Assistant Professor
